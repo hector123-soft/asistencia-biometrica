@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Marcar asistencia</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+        video, canvas {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 8px;
+        }
+        canvas {
+            display: none;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            margin-top: 12px;
+            cursor: pointer;
+        }
+        #mensaje {
+            margin-top: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h2>Marcar asistencia</h2>
+
+    <video id="video" autoplay playsinline></video>
+    <canvas id="canvas"></canvas>
+
+    <br>
+    <button id="btnVerificar">Marcar asistencia</button>
+    <p id="mensaje"></p>
+
+    <script>
+        const video = document.getElementById("video");
+        const canvas = document.getElementById("canvas");
+        const btnVerificar = document.getElementById("btnVerificar");
+        const mensaje = document.getElementById("mensaje");
+
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then((stream) => {
+                video.srcObject = stream;
+            })
+            .catch((error) => {
+                mensaje.textContent = "No se pudo acceder a la cámara: " + error.message;
+            });
+
+        btnVerificar.addEventListener("click", () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const contexto = canvas.getContext("2d");
+            contexto.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imagenBase64 = canvas.toDataURL("image/jpeg");
+
+            mensaje.textContent = "Verificando rostro...";
+            fetch("/api/verificar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ imagen: imagenBase64 })
+            })
+                .then((respuesta) => respuesta.json())
+                .then((datos) => {
+                    mensaje.textContent = datos.mensaje;
+                })
+                .catch((error) => {
+                    mensaje.textContent = "Error al enviar la foto: " + error.message;
+                });
+        });
+    </script>
+</body>
+</html>

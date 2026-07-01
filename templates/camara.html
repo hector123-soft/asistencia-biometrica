@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro de rostro</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+        video, canvas {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 8px;
+        }
+        canvas {
+            display: none;
+        }
+        input, button {
+            padding: 10px;
+            font-size: 16px;
+            margin-top: 12px;
+        }
+        #mensaje {
+            margin-top: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h2>Registro de rostro</h2>
+
+    <video id="video" autoplay playsinline></video>
+    <canvas id="canvas"></canvas>
+
+    <br>
+    <input type="text" id="nombre" placeholder="Nombre de la persona">
+    <br>
+    <button id="btnCapturar">Registrar rostro</button>
+    <p id="mensaje"></p>
+
+    <script>
+        const video = document.getElementById("video");
+        const canvas = document.getElementById("canvas");
+        const btnCapturar = document.getElementById("btnCapturar");
+        const mensaje = document.getElementById("mensaje");
+        const inputNombre = document.getElementById("nombre");
+
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then((stream) => {
+                video.srcObject = stream;
+            })
+            .catch((error) => {
+                mensaje.textContent = "No se pudo acceder a la cámara: " + error.message;
+            });
+
+        btnCapturar.addEventListener("click", () => {
+            const nombre = inputNombre.value.trim();
+            if (!nombre) {
+                mensaje.textContent = "Por favor escribe un nombre antes de registrar.";
+                return;
+            }
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const contexto = canvas.getContext("2d");
+            contexto.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imagenBase64 = canvas.toDataURL("image/jpeg");
+
+            mensaje.textContent = "Procesando rostro...";
+            fetch("/api/registrar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nombre: nombre, imagen: imagenBase64 })
+            })
+                .then((respuesta) => respuesta.json())
+                .then((datos) => {
+                    mensaje.textContent = datos.mensaje;
+                })
+                .catch((error) => {
+                    mensaje.textContent = "Error al enviar la foto: " + error.message;
+                });
+        });
+    </script>
+</body>
+</html>
