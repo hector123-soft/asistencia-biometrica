@@ -1,6 +1,9 @@
+import os
+
 from flask import Flask, render_template, request, jsonify
 from database import inicializar_db, guardar_persona, obtener_personas, guardar_asistencia
 from face_service import generar_encoding, comparar_encoding
+from generar_certificado import generar_certificado
 
 app = Flask(__name__)
 
@@ -90,9 +93,11 @@ def verificar():
 
 if __name__ == "__main__":
     inicializar_db()
+    generar_certificado()  # crea cert.pem y key.pem solo si no existen
     app.run(
         host="0.0.0.0",
         port=5000,
-        debug=True,
+        # Nunca activar debug en una red compartida: permite ejecutar código.
+        debug=os.environ.get("FLASK_DEBUG") == "1",
         ssl_context=("cert.pem", "key.pem")
     )
